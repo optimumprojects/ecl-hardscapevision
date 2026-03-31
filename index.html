@@ -1698,21 +1698,53 @@ $('confirmRegenBtn3').onclick = () => confirmRegen(3);
 
 $('approveAllBtn').onclick = () => goToStep(6);
 
-// Save all images — shows in overlay for iPad long-press save
-$('saveAllImagesBtn').onclick = () => {
-  const overlay = document.createElement('div');
+// Save all images — converts to blob URLs for iPad long-press save
+function dataUriToBlob(dataUri) {
+  var parts = dataUri.split(',');
+  var mime = parts[0].match(/:(.*?);/)[1];
+  var raw = atob(parts[1]);
+  var arr = new Uint8Array(raw.length);
+  for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+  return URL.createObjectURL(new Blob([arr], {type: mime}));
+}
+
+$('saveAllImagesBtn').onclick = function() {
+  var overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:9999;overflow-y:auto;padding:20px;-webkit-overflow-scrolling:touch';
 
-  let html = '<div style="max-width:600px;margin:0 auto">';
-  html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><p style="color:#fff;font-family:Outfit,sans-serif;font-size:15px;font-weight:600;margin:0">Press and hold each image to save</p>';
-  html += '<button onclick="this.closest(\'div[style]\').parentElement.remove()" style="background:var(--gold);color:#000;border:none;border-radius:8px;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:Outfit,sans-serif">Done</button></div>';
+  var container = document.createElement('div');
+  container.style.cssText = 'max-width:600px;margin:0 auto';
 
-  if (state.image1) html += '<p style="color:#D4A057;font-size:12px;font-weight:600;margin:0 0 4px;font-family:Outfit,sans-serif">RECOMMENDED</p><img src="' + state.image1 + '" style="width:100%;border-radius:8px;margin-bottom:16px;-webkit-touch-callout:default">';
-  if (state.image2) html += '<p style="color:#9BA0B2;font-size:12px;font-weight:600;margin:0 0 4px;font-family:Outfit,sans-serif">ESSENTIAL</p><img src="' + state.image2 + '" style="width:100%;border-radius:8px;margin-bottom:16px;-webkit-touch-callout:default">';
-  if (state.image3) html += '<p style="color:#C4A0E8;font-size:12px;font-weight:600;margin:0 0 4px;font-family:Outfit,sans-serif">PREMIUM</p><img src="' + state.image3 + '" style="width:100%;border-radius:8px;margin-bottom:16px;-webkit-touch-callout:default">';
+  var header = document.createElement('div');
+  header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px';
+  header.innerHTML = '<p style="color:#fff;font-family:Outfit,sans-serif;font-size:15px;font-weight:600;margin:0">Press and hold each image to save</p>';
+  var doneBtn = document.createElement('button');
+  doneBtn.textContent = 'Done';
+  doneBtn.style.cssText = 'background:#D4A057;color:#000;border:none;border-radius:8px;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:Outfit,sans-serif';
+  doneBtn.onclick = function() { overlay.remove(); };
+  header.appendChild(doneBtn);
+  container.appendChild(header);
 
-  html += '</div>';
-  overlay.innerHTML = html;
+  var images = [
+    { data: state.image1, label: 'RECOMMENDED', color: '#D4A057' },
+    { data: state.image2, label: 'ESSENTIAL', color: '#9BA0B2' },
+    { data: state.image3, label: 'PREMIUM', color: '#C4A0E8' }
+  ];
+
+  images.forEach(function(item) {
+    if (!item.data) return;
+    var label = document.createElement('p');
+    label.textContent = item.label;
+    label.style.cssText = 'color:' + item.color + ';font-size:12px;font-weight:600;margin:0 0 4px;font-family:Outfit,sans-serif';
+    container.appendChild(label);
+
+    var img = document.createElement('img');
+    img.src = dataUriToBlob(item.data);
+    img.style.cssText = 'width:100%;border-radius:8px;margin-bottom:16px;-webkit-touch-callout:default';
+    container.appendChild(img);
+  });
+
+  overlay.appendChild(container);
   document.body.appendChild(overlay);
 };
 
